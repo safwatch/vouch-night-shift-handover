@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Morning Handover — Vouch Night-Shift Service</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-badge">07:00</div>
+          <div>
+            <h1>Morning Shift Handover</h1>
+            <p id="hotel-meta" class="muted">Loading hotel sample data…</p>
+          </div>
+        </div>
+
+        <form id="controls-form" class="controls">
+          <div class="quick-dates" role="group" aria-label="Quick morning dates">
+            <button type="button" class="chip-btn" data-date="2026-05-29">Fri 29 May</button>
+            <button type="button" class="chip-btn" data-date="2026-05-30">Sat 30 May</button>
+          </div>
+
+          <label class="date-label">
+            <span>Morning Date</span>
+            <input id="morning-date" type="date" value="2026-05-30" required />
+          </label>
+
+          <button id="generate-btn" type="submit" class="primary-btn">
+            Generate Handover
+          </button>
+        </form>
+      </div>
+    </header>
+
+    <main class="container">
+      <details id="payload-drawer" class="payload-drawer">
+        <summary>Inspect or Edit Input Feed (Events JSON &amp; Prose Night Log)</summary>
+        <div class="payload-grid">
+          <div class="field-group">
+            <label for="hotel-json">Hotel JSON</label>
+            <textarea id="hotel-json" rows="4" spellcheck="false"></textarea>
+          </div>
+          <div class="field-group">
+            <label for="events-json">Events JSON Array</label>
+            <textarea id="events-json" rows="8" spellcheck="false"></textarea>
+          </div>
+          <div class="field-group">
+            <label for="prose-text">Free-Text Night Log (Prose)</label>
+            <textarea id="prose-text" rows="8" spellcheck="false"></textarea>
+          </div>
+          <div class="drawer-actions">
+            <button type="button" id="reset-sample-btn" class="secondary-btn">
+              Reset to Lumen Sample Data
+            </button>
+            <button type="button" id="empty-feed-btn" class="secondary-btn">
+              Load Empty Feed (Warning Test)
+            </button>
+          </div>
+        </div>
+      </details>
+
+      <section id="status-banner" class="status-banner hidden" aria-live="polite"></section>
+
+      <section id="warnings-section" class="warnings-section hidden" aria-label="Handover warnings">
+        <h2>Warnings &amp; Data Flags</h2>
+        <ul id="warnings-list"></ul>
+      </section>
+
+      <div class="workspace">
+        <section id="handover-panel" class="handover-panel" aria-label="Handover items">
+          <div class="panel-header">
+            <h2 id="handover-heading">Handover Brief</h2>
+            <div id="summary-counts" class="summary-counts"></div>
+          </div>
+          <div id="items-container" class="items-container">
+            <p class="placeholder">Select a morning date to generate the 07:00 handover.</p>
+          </div>
+        </section>
+
+        <aside id="evidence-panel" class="evidence-panel" aria-label="Source evidence inspector">
+          <div class="panel-header">
+            <h2>Source Evidence</h2>
+            <span id="evidence-subtitle" class="muted">Click any item or ref ID</span>
+          </div>
+          <div id="evidence-container" class="evidence-container">
+            <p class="placeholder">
+              Every handover item traces back to verbatim input records. Select an item on the left to inspect its original source text.
+            </p>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <script src="/app.js" defer></script>
+  </body>
+</html>
