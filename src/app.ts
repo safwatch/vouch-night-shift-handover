@@ -39,6 +39,10 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Bindings: AppB
   const app = new Hono<{ Bindings: AppBindings }>();
   const logger = options.logger ?? createJsonLogger();
 
+  app.get("/favicon.ico", (c) => {
+    return c.body(null, 204);
+  });
+
   app.get("/health", (c) => {
     return c.json({
       status: "ok",
