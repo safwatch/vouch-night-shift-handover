@@ -1,0 +1,18 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "vouch-night-shift-handover",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-17",
+  "observability": {
+    "enabled": true
+  },
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/handover", "/health", "/api/*"]
+  },
+  "vars": {
+    "OPENAI_MAX_TOKENS": "4096",
+    "OPENAI_TIMEOUT_MS": "75000"
+  }
+}
