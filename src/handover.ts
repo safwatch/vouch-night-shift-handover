@@ -143,6 +143,7 @@ export async function generateHandover(
 
     const verified = verifyAndAssembleHandover({
       morningDate: req.morningDate,
+      timezone: req.hotel.timezone,
       rawModelOutput: completion.content,
       allowedSources,
       inWindowEvents: partitionedEvents.inWindowEvents,

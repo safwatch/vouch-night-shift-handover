@@ -90,3 +90,17 @@ Because this workflow runs unattended across hundreds of hotels, the LLM is **ne
 ## 6. One Thing That Surprised Me
 
 How easily a well-intentioned, unit-tested anti-injection guardrail (`APPROVED_CREDIT_REGEX`) can false-positive against real model outputs when the model does the *right* thing — accurately describing what an untrusted guest note asked for while telling the manager to ignore it. Testing against mocked outputs gave green unit tests, while running the live model immediately exposed both that false positive and the `evt_0017` temporal-state drift. It reinforced why deterministic invariants (like verbatim source binding and temporal-bucket state clamping) are much stronger than fragile prose regexes alone.
+
+---
+
+## 7. Post-Review Hardening (Recall, Severity Ordering & Stale-UI Safety)
+
+After receiving review feedback, three additional hardening fixes were implemented and verified across a 6-run live matrix (`2026-05-30` x3, `2026-05-29` x2, plus an unseen 3rd-floor gas-smell scenario) and live browser failure-transition testing:
+
+1. **Mechanical Recall / Coverage Gate (`src/verifier.ts`, `src/prose.ts`, `src/prompt.ts`):**
+   - Previously, `verifier.ts` enforced grounding precision (no fabricated/future `refs`) without checking recall, allowing unverified/assumed-resolved prose complaints (e.g., upper-floor Wi-Fi `prose_007`) to be silently dropped on some runs.
+   - Added a deterministic coverage gate verifying that every open/pending event and every substantive/unverified or bullet prose chunk is covered unless deterministically superseded by a later confirmed `resolved` event (and not reopened). Any omitted open record is preserved verbatim with an explicit coverage warning; omitted tonight resolutions are preserved accurately as `newly_resolved` FYI rather than resurrected as active emergencies.
+2. **Operator-First Severity Ordering (`src/verifier.ts`, `src/prompt.ts`):**
+   - Replaced `new_tonight`-before-`still_open` tie-breaking inside `act`/`pending` with deterministic operational severity ranking (life-safety hazards -> guest-blocking emergencies such as locked passport/safe -> overdue legal/compliance deadlines -> occupancy/checkout exposure -> administrative review holds like unapproved damage fees or untrusted guest notes).
+3. **Stale-Handover Clearing on Load & Error (`public/app.js`):**
+   - Added `clearDisplayedHandover()` and a request-sequence guard so switching dates clears previous items, warnings, counts, and evidence immediately while loading and keeps them cleared on any `4xx`/`5xx`/network/JSON error — preventing stale data from remaining visible underneath an error banner.

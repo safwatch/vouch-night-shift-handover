@@ -40,6 +40,7 @@
   let selectedItemIndex = -1;
   let focusedRefId = null;
   let inFlightController = null;
+  let activeRequestSeq = 0;
 
   function clearChildren(node) {
     while (node.firstChild) {
@@ -155,6 +156,18 @@
 
       els.evidenceContainer.appendChild(card);
     }
+  }
+
+  function clearDisplayedHandover(headingText, placeholderText) {
+    currentHandover = null;
+    selectedItemIndex = -1;
+    focusedRefId = null;
+    els.handoverHeading.textContent = headingText;
+    clearChildren(els.summaryCounts);
+    renderWarnings([]);
+    clearChildren(els.itemsContainer);
+    els.itemsContainer.appendChild(createEl("p", "placeholder", placeholderText));
+    renderEvidence(null, {}, null);
   }
 
   function renderHandover(data) {
@@ -273,20 +286,34 @@
   async function runHandover() {
     const morningDate = els.morningDate.value.trim();
     syncQuickDateHighlight(morningDate);
+    const requestSeq = ++activeRequestSeq;
+
+    if (inFlightController) {
+      inFlightController.abort();
+      inFlightController = null;
+    }
 
     let hotel;
     let events;
     try {
       hotel = JSON.parse(els.hotelJson.value);
     } catch {
-      setStatus("error", "Hotel JSON is malformed. Fix the JSON in the input drawer and retry.", false);
+      clearDisplayedHandover(
+        `Handover for ${morningDate || "selected date"} — invalid input`,
+        "Previous handover cleared. Fix the malformed Hotel JSON in the input drawer and retry.",
+      );
+      setStatus("error", "Hotel JSON is malformed. Fix the JSON in the input drawer and retry.", runHandover);
       return;
     }
 
     try {
       events = JSON.parse(els.eventsJson.value);
     } catch {
-      setStatus("error", "Events JSON is malformed. Fix the JSON in the input drawer and retry.", false);
+      clearDisplayedHandover(
+        `Handover for ${morningDate || "selected date"} — invalid input`,
+        "Previous handover cleared. Fix the malformed Events JSON in the input drawer and retry.",
+      );
+      setStatus("error", "Events JSON is malformed. Fix the JSON in the input drawer and retry.", runHandover);
       return;
     }
 
@@ -297,23 +324,27 @@
       morningDate,
     };
 
-    if (inFlightController) {
-      inFlightController.abort();
-    }
-    inFlightController = new AbortController();
+    const controller = new AbortController();
+    inFlightController = controller;
 
     els.generateBtn.disabled = true;
-    selectedItemIndex = -1;
-    focusedRefId = null;
-    setStatus("loading", `Generating 07:00 handover for ${morningDate}…`, false);
+    clearDisplayedHandover(
+      `Loading handover for ${morningDate} (07:00 cutoff)…`,
+      `Generating 07:00 handover for ${morningDate}…`,
+    );
+    setStatus("loading", `Generating 07:00 handover for ${morningDate}…`, null);
 
     try {
       const response = await fetch("/handover", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
-        signal: inFlightController.signal,
+        signal: controller.signal,
       });
+
+      if (requestSeq !== activeRequestSeq) {
+        return;
+      }
 
       const responseText = await response.text();
       let body;
@@ -328,6 +359,10 @@
           (body && body.message) ||
           `Request failed with HTTP ${response.status}.`;
         const reqId = body && body.requestId ? ` (requestId: ${body.requestId})` : "";
+        clearDisplayedHandover(
+          `Handover for ${morningDate} — failed to load`,
+          `Could not load the handover for ${morningDate}. Previous results were cleared so stale data is not acted on — use Retry above.`,
+        );
         setStatus("error", `Error ${response.status}: ${msg}${reqId}`, runHandover);
         return;
       }
@@ -335,16 +370,22 @@
       setStatus(null, "", null);
       renderHandover(body);
     } catch (err) {
-      if (err && err.name === "AbortError") {
+      if ((err && err.name === "AbortError") || requestSeq !== activeRequestSeq) {
         return;
       }
+      clearDisplayedHandover(
+        `Handover for ${morningDate} — network error`,
+        `Could not reach the handover service for ${morningDate}. Previous results were cleared so stale data is not acted on — use Retry above.`,
+      );
       setStatus(
         "error",
         `Network error while generating handover: ${err instanceof Error ? err.message : String(err)}`,
         runHandover,
       );
     } finally {
-      els.generateBtn.disabled = false;
+      if (requestSeq === activeRequestSeq) {
+        els.generateBtn.disabled = false;
+      }
     }
   }
 
@@ -362,6 +403,10 @@
       await runHandover();
     } catch (err) {
       els.hotelMeta.textContent = "Failed to load sample hotel data";
+      clearDisplayedHandover(
+        "Handover unavailable",
+        "Sample hotel data failed to load. Use Retry above to try again.",
+      );
       setStatus(
         "error",
         `Could not load sample hotel feed (${err instanceof Error ? err.message : String(err)}).`,

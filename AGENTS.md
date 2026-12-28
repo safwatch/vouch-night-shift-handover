@@ -26,8 +26,9 @@ Stateless TypeScript service (`Hono` + `Zod`) and plain HTML/JS browser UI that 
   1. Validates model JSON schema strictly.
   2. Rejects any unknown, empty, or post-cutoff `refs` with `502`.
   3. Binds `sources[id].text` exclusively from the immutable server-side verbatim store.
-  4. Blocks prompt-injection suppression ("all clear" / empty output when open records exist) and unapproved credit-approval hijacks with `502`.
-  5. Applies deterministic canonical priority/state ordering.
+  4. Blocks prompt-injection suppression ("all clear" / empty output when open records exist) and unapproved credit/refund/waiver approval hijacks with `502`.
+  5. Enforces a mechanical recall/coverage gate so no open, pending, or unverified/assumed-resolved source (events or prose bullets) can silently disappear unless deterministically superseded by a later confirmed `resolved` event (and never resurrects already-resolved threads as active emergencies).
+  6. Applies operator-first operational severity ordering (life safety -> trapped essentials/guest blockers -> overdue legal compliance -> occupancy/checkout exposure -> administrative review holds) without inverting urgency via `new_tonight` vs `still_open`.
 - `src/handover.ts` — End-to-end orchestrator + empty-feed / all-future-excluded short-circuits.
 - `src/logger.ts` — Single-line structured JSON logger (`requestId`, `hotelId`, `morningDate`, `timezone`, counts, model, latency, outcome, reason).
 - `public/{index.html,styles.css,app.js}` — XSS-safe static browser UI served from the same backend.

@@ -24,6 +24,14 @@ describe("Browser UI XSS safety guarantees", () => {
     expect(html).not.toMatch(/\son[a-z]+\s*=/i);
   });
 
+  it("clears stale handover items, warnings, counts, and evidence on load and error in public/app.js", () => {
+    const js = readFileSync(resolve(root, "public/app.js"), "utf8");
+    expect(js).toContain("function clearDisplayedHandover(");
+    const clearCalls = js.match(/clearDisplayedHandover\(/g) ?? [];
+    // Called in: function def + malformed hotel + malformed events + loading start + !response.ok + catch + init catch (>= 7)
+    expect(clearCalls.length).toBeGreaterThanOrEqual(7);
+  });
+
   it("preserves raw HTML/script payloads verbatim in API sources without executing or stripping them", async () => {
     const xssPayload = '<img src=x onerror=alert(1)><script>alert("xss")</script> Room 101';
     const llm: LlmClient = {

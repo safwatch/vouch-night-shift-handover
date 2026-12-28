@@ -67,6 +67,7 @@ export interface ProseChunk {
   shiftMorningDate: string | null;
   shiftLabel: string | null;
   bucket: "prior_history" | "tonight" | "undated";
+  isBullet?: boolean;
 }
 
 export interface ShiftWindow {

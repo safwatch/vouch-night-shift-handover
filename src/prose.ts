@@ -147,15 +147,17 @@ export interface ParsedProseResult {
   hasUndatedProse: boolean;
 }
 
-function splitSectionLinesIntoVerbatimChunks(lines: string[]): string[] {
-  const chunks: string[] = [];
+function splitSectionLinesIntoVerbatimChunks(
+  lines: string[],
+): Array<{ text: string; isBullet: boolean }> {
+  const chunks: Array<{ text: string; isBullet: boolean }> = [];
   let paragraphLines: string[] = [];
 
   const flushParagraph = () => {
     if (paragraphLines.length === 0) return;
     const text = paragraphLines.join("\n").trim();
     if (text.length > 0) {
-      chunks.push(text);
+      chunks.push({ text, isBullet: false });
     }
     paragraphLines = [];
   };
@@ -171,7 +173,7 @@ function splitSectionLinesIntoVerbatimChunks(lines: string[]): string[] {
     const bulletMatch = /^(?:[-*•]|\d+[.)])\s+(.+)$/.exec(trimmed);
     if (bulletMatch && bulletMatch[1]) {
       flushParagraph();
-      chunks.push(bulletMatch[1].trim());
+      chunks.push({ text: bulletMatch[1].trim(), isBullet: true });
       continue;
     }
 
@@ -288,10 +290,11 @@ export function parseAndFilterProse(
       for (const piece of verbatimPieces) {
         inWindowChunks.push({
           id: nextProseId(),
-          text: piece,
+          text: piece.text,
           shiftMorningDate: null,
           shiftLabel: section.heading,
           bucket: "undated",
+          isBullet: piece.isBullet,
         });
       }
       continue;
@@ -304,10 +307,11 @@ export function parseAndFilterProse(
     for (const piece of verbatimPieces) {
       const chunk: ProseChunk = {
         id: nextProseId(),
-        text: piece,
+        text: piece.text,
         shiftMorningDate: section.shiftMorningDate,
         shiftLabel: section.heading,
         bucket,
+        isBullet: piece.isBullet,
       };
       if (isFuture) {
         excludedFutureChunks.push(chunk);
